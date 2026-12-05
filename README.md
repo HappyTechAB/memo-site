@@ -26,11 +26,11 @@ python3 -m http.server 8000      # then open http://localhost:8000/overview.html
 - UI language: English. App name: Memo.
 
 ## App structure (memory.src.html)
-- Screens (`section.screen`): `s-onboard` (username, 6 avatar figures, optional hair/skin/eye colors), `s-home` (level select + Multiplayer), `s-mp` (players 2–4 → Medium/Hard → lobby with QR + share code), `s-game`.
+- Screens (`section.screen`): `s-onboard` (username, 9 illustrated avatar figures in `avatar()` / `FIG_DEF`, optional hair/skin/eye colors), `s-home` (level select + Multiplayer), `s-mp` (players 2–4 → Medium/Hard → lobby with QR + share code), `s-game`.
 - Theme toggle is a single button top-center in `.topbar`; left/right slots `#tbL/#tbR` are filled per screen (back button, or player badges in multiplayer).
-- Levels: `LEVELS` (easy 8 pairs, medium 10, hard 12, advanced 15 + 26 tries). Multiplayer hard tries per player: `MP_TRIES` {2:10, 3:8, 4:7}; a player who uses all tries is out. A match lets the same player continue.
+- Levels: `LEVELS` (easy 8 pairs, medium 12, hard 15, advanced 18 + 32 tries; `pad` = extra bottom space). Multiplayer hard tries per player: `MP_TRIES` {2:12, 3:9, 4:8}; a player who uses all tries is out. A match lets the same player continue.
 - `fit()` picks the column count and card size that fills the available board area.
-- Profile + theme stored in localStorage (`memoProfile`, `memoTheme`). Join links: `?join=CODE&n=3&m=hard`.
+- Profile + theme stored in localStorage (`memoProfile`, `memoTheme`). Join links: `?join=CODE&n=3&m=hard`. QR code is drawn hand-made style by `qrSVG()` (verified scannable with OpenCV).
 - `window.MEM_INIT` (set by the overview) forces a screen/demo state; never persists to localStorage.
 
 ## Known limitations / next steps
