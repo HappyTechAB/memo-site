@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory – handritad demo</title>
+<style>
+  @font-face{font-family:"Sacramento";src:url(data:font/ttf;base64,__SACRAMENTO__) format("truetype")}
+  @font-face{font-family:"Patrick Hand";src:url(data:font/ttf;base64,__PATRICK__) format("truetype")}
+  @font-face{font-family:"Gochi Hand";src:url(data:font/ttf;base64,__GOCHI__) format("truetype")}
+  :root{
+    --bg:#d3dbc3; --ink:#4a3c4f; --btn:#bccbef; --btn-ink:#4a3c4f; --back:#bccbef;
+    --note:#fbf8ee; --veil:rgba(211,219,195,.78); --grain:.55; --warn:#c0584a;
+  }
+  body.dark{
+    --bg:#2e2140; --ink:#efe4d2; --btn:#b9a8e8; --btn-ink:#2e2140; --back:#ad9ce3;
+    --note:#3d2c54; --veil:rgba(46,33,64,.8); --grain:.35; --warn:#f2a493;
+  }
+  .fill-btn{fill:var(--btn)} .fill-note{fill:var(--note)} .fill-back{fill:var(--back)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;background:var(--bg);color:var(--ink);transition:background .5s,color .5s;
+    font-family:"Gochi Hand","Patrick Hand",cursive;
+    display:flex;flex-direction:column;align-items:center;padding:18px 12px 40px;overflow-x:hidden;
+  }
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:var(--grain);mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");}
+  .doodles{position:fixed;inset:0;pointer-events:none;z-index:0}
+  main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%}
+  header{position:relative;text-align:center;margin-bottom:6px}
+  header svg.deco{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:340px;height:120px;overflow:visible}
+  h1{font-family:"Sacramento",cursive;font-weight:400;font-size:clamp(4rem,14vw,6rem);line-height:1;padding-top:34px;position:relative}
+  .sub{font-family:"Patrick Hand",sans-serif;letter-spacing:.35em;text-transform:uppercase;font-size:.95rem;margin:2px 0 18px;opacity:.85}
+  .hud{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:22px;font-size:1.35rem}
+  .tag{position:relative;padding:4px 16px}
+  .tag svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .tag span{position:relative}
+  .stars{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+  .stars svg{width:var(--ss,26px);height:var(--ss,26px);overflow:visible}
+  .stars svg path{fill:transparent;transition:fill .4s}
+  .stars svg.on path{fill:#f4e3a0}
+  .stars svg.on{animation:twinkle .6s ease}
+  @keyframes twinkle{50%{transform:scale(1.5) rotate(20deg)}}
+  button.btn{position:relative;border:none;background:none;cursor:pointer;font:inherit;color:var(--ink);font-size:1.35rem;padding:6px 20px;transition:transform .2s}
+  button.btn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  button.btn span{position:relative}
+  button.btn:hover{transform:rotate(-3deg) scale(1.06)}
+  button.btn.filled,button.btn.active{color:var(--btn-ink)}
+  button.btn:not(.filled):not(.active) .fill-btn{fill:none}
+  .topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  .levels{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .levels .btn{font-size:1.2rem;padding:4px 14px}
+  .levels .btn.active{transform:rotate(-2deg) scale(1.08)}
+  .theme{width:46px;height:40px;padding:0!important}
+  .theme .ico{position:relative;width:26px;height:26px;display:block;margin:auto}
+  .tag.low{color:var(--warn);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.08) rotate(-2deg)}}
+  .board{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:clamp(6px,2vw,16px);width:min(94vw,var(--bw),calc((100vh - var(--top,330px)) * var(--cols) * .75 / var(--rows)))}
+  .card{aspect-ratio:3/4;perspective:1000px;cursor:pointer;transition:transform .3s;transform:rotate(var(--tilt))}
+  .card:hover{transform:rotate(var(--tilt)) translateY(-5px)}
+  .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.45,1.45,.55,1)}
+  .card.flipped .inner,.card.matched .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(2px 3px 0 rgba(74,60,79,.12))}
+  .face svg{width:100%;height:100%;display:block;overflow:visible}
+  .front{transform:rotateY(180deg)}
+  .card.matched .front .icon{animation:hop .6s ease .35s}
+  @keyframes hop{30%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+  .card.wrong .inner{animation:wiggle .5s ease}
+  @keyframes wiggle{0%,100%{transform:rotateY(180deg) rotate(0)}20%{transform:rotateY(180deg) rotate(-5deg)}40%{transform:rotateY(180deg) rotate(5deg)}60%{transform:rotateY(180deg) rotate(-3deg)}80%{transform:rotateY(180deg) rotate(2deg)}}
+  .burst{position:absolute;width:22px;height:22px;pointer-events:none;z-index:5;animation:burst .9s ease-out forwards}
+  @keyframes burst{0%{transform:translate(0,0) scale(.2) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(160deg);opacity:0}}
+  .yay{position:absolute;pointer-events:none;z-index:6;font-family:"Sacramento";font-size:2.4rem;animation:yay 1.2s ease-out forwards;white-space:nowrap}
+  @keyframes yay{0%{opacity:0;transform:translate(-50%,0) rotate(-8deg)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-50px) rotate(-8deg)}}
+  .win{position:fixed;inset:0;background:var(--veil);display:none;align-items:center;justify-content:center;z-index:10}
+  .win.show{display:flex}
+  .note{position:relative;padding:34px 46px 30px;text-align:center;animation:drop .6s cubic-bezier(.3,1.5,.5,1)}
+  .note>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .note>*:not(svg){position:relative}
+  .note h2{font-family:"Sacramento";font-weight:400;font-size:4rem;line-height:1}
+  .note p{font-size:1.4rem;margin:6px 0 16px}
+  @keyframes drop{from{transform:translateY(-40px) rotate(-6deg);opacity:0}to{transform:rotate(-2deg);opacity:1}}
+  @media (max-width:520px){
+    body{padding:8px 8px 16px}
+    h1{font-size:3.3rem;padding-top:22px}
+    header svg.deco{width:250px;height:88px;top:-4px}
+    .sub{font-size:.75rem;margin:0 0 10px}
+    .topbar{gap:6px;margin-bottom:8px}
+    .levels{gap:5px}
+    .levels .btn{font-size:1rem;padding:2px 9px}
+    .theme{width:38px;height:32px}
+    .hud{font-size:1.1rem;gap:8px;margin-bottom:12px}
+    .stars{order:5;flex-basis:100%}
+    button.btn{font-size:1.1rem;padding:3px 14px}
+    .board{--top:290px}
+  }
+  .fall{position:fixed;top:-30px;width:20px;height:20px;z-index:11;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.4"/>
+    </filter>
+    <filter id="boil" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="1">
+        <animate attributeName="seed" values="1;5;9;13" dur=".5s" calcMode="discrete" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" scale="3.5"/>
+    </filter>
+  </defs>
+</svg>
+<div class="grain"></div>
+<svg class="doodles" id="doodles"></svg>
+
+<main>
+  <header>
+    <svg class="deco" viewBox="0 0 340 120" filter="url(#boil)">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M70 70 Q150 10 270 40"/><path d="M80 82 Q160 26 276 54"/>
+      </g>
+      <path id="headStar" fill="#f4e3a0" stroke="#4a3c4f" stroke-width="2" stroke-linejoin="round"/>
+      <path id="headStar2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+    <h1>Memory</h1>
+  </header>
+  <p class="sub">hitta alla par</p>
+
+  <div class="topbar">
+    <div class="levels" id="levels">
+      <button class="btn" data-level="easy" data-box="blue"><span>Easy</span></button>
+      <button class="btn" data-level="medium" data-box="blue"><span>Medium</span></button>
+      <button class="btn" data-level="hard" data-box="blue"><span>Hard</span></button>
+      <button class="btn" data-level="advanced" data-box="blue"><span>Advanced</span></button>
+    </div>
+    <button class="btn theme" id="theme" data-box="blue" title="Byt tema"><span class="ico" id="themeIco"></span></button>
+  </div>
+
+  <div class="hud">
+    <div class="tag" id="movesTag" data-box><span><span id="movesLabel">drag</span>: <b id="moves">0</b></span></div>
+    <div class="stars" id="stars"></div>
+    <div class="tag" data-box><span>tid: <b id="time">0:00</b></span></div>
+    <button class="btn filled" id="restart" data-box="blue"><span>nytt spel</span></button>
+  </div>
+
+  <div class="board" id="board"></div>
+</main>
+
+<div class="win" id="win">
+  <div class="note" data-box="note">
+    <h2 id="winTitle">Hurra!</h2>
+    <p id="winText"></p>
+    <button class="btn filled" id="again" data-box="blue"><span>spela igen</span></button>
+  </div>
+</div>
+
+<script>
+const INIT=window.MEM_INIT||null;
+const INK="#4a3c4f",C={card:"#fbf8ee",blue:"#bccbef",peri:"#8f96e3",yellow:"#f4e3a0",rose:"#e9b2a8",sage:"#b4bca3",cherry:"#d98480"};
+const S=`stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
+
+function star(cx,cy,R,r,rot=0){
+  let d="";for(let i=0;i<10;i++){const a=(rot-90+i*36)*Math.PI/180,rr=i%2?r:R;d+=(i?"L":"M")+(cx+rr*Math.cos(a)).toFixed(1)+" "+(cy+rr*Math.sin(a)).toFixed(1)}
+  return d+"Z";
+}
+const sp=(x,y,s=5)=>`<path d="${star(x,y,s,s*.42)}" fill="none" ${S} stroke-width="1.8"/>`;
+const dot=(x,y,r=1.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>`;
+
+const ICONS={
+  star:`<path d="${star(50,52,32,14,4)}" fill="${C.yellow}" ${S}/>${sp(84,20,6)}${sp(18,22,4)}${dot(80,84)}${dot(22,80,1.2)}`,
+  moon:`<path d="M60 16 A35 35 0 1 0 84 70 A28 28 0 0 1 60 16 Z" fill="${C.yellow}" ${S}/>
+        <path d="M34 54 q3 3 6 0" fill="none" ${S} stroke-width="2"/>${dot(36,46,1.8)}
+        <path d="M30 60 q2 1 4 0" fill="none" stroke="${C.rose}" stroke-width="3" stroke-linecap="round"/>
+        ${sp(78,24,7)}${sp(88,44,4)}${dot(70,86)}`,
+  mushroom:`<path d="M54 58 Q53 76 57 84 Q47 88 37 84 Q41 76 42 58" fill="${C.card}" ${S}/>
+        <path d="M14 58 Q14 22 50 20 Q86 22 86 58 Q50 66 14 58 Z" fill="${C.rose}" ${S}/>
+        <circle cx="34" cy="40" r="6" fill="${C.card}" ${S} stroke-width="2"/><circle cx="56" cy="32" r="4.5" fill="${C.card}" ${S} stroke-width="2"/>
+        <circle cx="70" cy="48" r="5" fill="${C.card}" ${S} stroke-width="2"/><circle cx="48" cy="52" r="3" fill="${C.card}" ${S} stroke-width="2"/>
+        <path d="M24 86 q2 -6 4 0 M68 86 q2 -7 5 -1 M71 85 q2 -4 4 0" fill="none" ${S} stroke-width="1.8"/>`,
+  hat:`<path d="M24 70 L50 16 L74 70 Q50 80 24 70 Z" fill="${C.blue}" ${S}/>
+        ${dot(44,36,2.6)}${dot(56,44,2.6)}${dot(40,54,2.6)}${dot(54,62,2.6)}${dot(64,58,2.2)}${dot(33,64,2.2)}${dot(49,26,2.2)}
+        <path d="${star(50,12,8,3.5)}" fill="${C.yellow}" ${S} stroke-width="2"/>
+        <path d="M30 74 C20 90 6 80 12 72 C16 66 22 72 18 76 M68 74 C80 90 94 80 88 72 C84 66 78 72 82 76" fill="none" ${S} stroke-width="2.2"/>
+        <path d="M44 76 l-6 12 l12 -6 l12 6 l-6 -12" fill="${C.card}" ${S} stroke-width="2.2"/>`,
+  butterfly:`<path d="M50 48 C38 18 10 14 10 32 C10 46 26 52 46 52 C28 56 18 70 26 80 C34 88 46 74 50 58" fill="${C.blue}" ${S}/>
+        <path d="M50 48 C62 18 90 14 90 32 C90 46 74 52 54 52 C72 56 82 70 74 80 C66 88 54 74 50 58" fill="${C.blue}" ${S}/>
+        <path d="M50 40 L50 72" ${S} stroke-width="4"/>
+        <path d="M49 40 C46 30 40 26 36 28 C33 30 36 34 38 32 M51 40 C54 30 60 26 64 28 C67 30 64 34 62 32" fill="none" ${S} stroke-width="1.8"/>
+        ${sp(26,34,5)}${sp(74,34,5)}${dot(32,72,2)}${dot(68,72,2)}`,
+  flower:`<path d="M50 56 Q48 74 52 92 M51 76 Q62 68 70 72 Q62 80 51 78" fill="none" ${S}/>
+        ${[0,60,120,180,240,300].map(a=>`<ellipse cx="50" cy="22" rx="9" ry="15" transform="rotate(${a} 50 38)" fill="${C.card}" ${S}/>`).join("")}
+        <circle cx="50" cy="38" r="9" fill="${C.yellow}" ${S}/>${dot(47,36,1.2)}${dot(53,40,1.2)}${dot(52,35,1.2)}
+        ${sp(18,78,5)}${sp(84,84,3.5)}`,
+  bee:`<ellipse cx="40" cy="34" rx="12" ry="18" transform="rotate(-25 40 34)" fill="${C.card}" fill-opacity=".9" ${S} stroke-width="2"/>
+        <ellipse cx="58" cy="32" rx="11" ry="16" transform="rotate(20 58 32)" fill="${C.card}" fill-opacity=".9" ${S} stroke-width="2"/>
+        <ellipse cx="50" cy="58" rx="26" ry="18" fill="${C.yellow}" ${S}/>
+        <path d="M40 42 Q36 58 40 74 M54 41 Q50 58 54 75" fill="none" ${S} stroke-width="6"/>
+        <path d="M24 60 l-8 2 l8 3" fill="${INK}" ${S} stroke-width="1.6"/>
+        ${dot(68,54,2.4)}<path d="M66 64 q3 3 6 0" fill="none" ${S} stroke-width="1.8"/>
+        <path d="M72 46 C76 36 82 34 86 36 M68 44 C70 34 74 30 78 30" fill="none" ${S} stroke-width="1.8"/>
+        <path d="M14 30 C10 18 24 12 26 22 C28 30 16 30 18 20" fill="none" ${S} stroke-width="1.4" stroke-dasharray="3 4"/>`,
+  snail:`<path d="M14 80 L66 80 Q84 80 84 68 L84 50" fill="${C.sage}" ${S}/>
+        <path d="M84 52 L80 34 M84 52 L90 36" ${S} stroke-width="2"/>${dot(80,33,2.6)}${dot(90,35,2.6)}
+        <circle cx="46" cy="56" r="24" fill="${C.rose}" ${S}/>
+        <path d="M46 56 m0 -3 a3 3 0 1 1 -3 3 a7 7 0 1 1 7 7 a12 12 0 1 1 -12 -12 a17 17 0 1 1 17 17" fill="none" ${S} stroke-width="2.2"/>
+        ${sp(18,24,5)}${dot(30,14,1.4)}`,
+  heart:`<path d="M50 82 C22 64 10 46 20 31 C30 17 45 22 50 36 C55 22 70 17 80 31 C90 46 78 64 50 82 Z" fill="${C.rose}" ${S}/>
+        <path d="M28 36 Q30 30 36 29" fill="none" ${S} stroke-width="2"/>${sp(84,18,6)}${sp(16,74,4)}${dot(76,84)}`,
+  cloud:`<path d="M24 64 Q10 64 13 52 Q16 42 28 45 Q30 30 46 32 Q56 20 69 31 Q85 31 85 47 Q93 52 88 61 Q85 66 76 64 Z" fill="${C.card}" ${S}/>
+        ${dot(42,50,2.2)}${dot(60,50,2.2)}<path d="M47 56 q4 4 8 0" fill="none" ${S} stroke-width="2"/>
+        <path d="M36 54 h3 M63 54 h3" stroke="${C.rose}" stroke-width="3" stroke-linecap="round"/>
+        ${[30,50,70].map((x,i)=>`<path d="M${x} ${74+i%2*6} q-4 6 0 8 q4 -2 0 -8" fill="${C.blue}" ${S} stroke-width="1.8"/>`).join("")}`,
+  rainbow:`<path d="M14 72 A36 36 0 0 1 86 72" fill="none" stroke="${C.rose}" stroke-width="8"/>
+        <path d="M22 72 A28 28 0 0 1 78 72" fill="none" stroke="${C.yellow}" stroke-width="8"/>
+        <path d="M30 72 A20 20 0 0 1 70 72" fill="none" stroke="${C.sage}" stroke-width="8"/>
+        <path d="M38 72 A12 12 0 0 1 62 72" fill="none" stroke="${C.blue}" stroke-width="8"/>
+        <path d="M10 72 A40 40 0 0 1 90 72 M42 72 A8 8 0 0 1 58 72" fill="none" ${S} stroke-width="2.2"/>
+        <path d="M6 76 Q6 66 16 68 Q20 60 28 66 Q36 66 34 76 Z M66 76 Q64 66 74 68 Q80 60 86 67 Q96 67 94 76 Z" fill="${C.card}" ${S} stroke-width="2.2"/>
+        ${sp(50,18,5)}${dot(20,30,1.4)}`,
+  cherry:`<path d="M34 64 Q40 40 56 20 M66 66 Q62 42 56 20" fill="none" ${S} stroke-width="2.4"/>
+        <path d="M56 20 Q70 10 82 18 Q72 30 56 20 Z" fill="${C.sage}" ${S} stroke-width="2.2"/>
+        <circle cx="32" cy="72" r="14" fill="${C.cherry}" ${S}/><circle cx="66" cy="74" r="14" fill="${C.cherry}" ${S}/>
+        <path d="M25 67 q2 -4 6 -5 M59 69 q2 -4 6 -5" fill="none" stroke="${C.card}" stroke-width="2.4" stroke-linecap="round"/>
+        ${sp(20,26,5)}${dot(86,50,1.6)}`,
+  crown:`<path d="M20 74 L16 32 L36 50 L50 22 L64 50 L84 32 L80 74 Z" fill="${C.yellow}" ${S}/>
+        <path d="M20 64 Q50 70 80 64" fill="none" ${S} stroke-width="2"/>
+        <circle cx="16" cy="30" r="4" fill="${C.rose}" ${S} stroke-width="2"/><circle cx="50" cy="20" r="4" fill="${C.blue}" ${S} stroke-width="2"/><circle cx="84" cy="30" r="4" fill="${C.rose}" ${S} stroke-width="2"/>
+        ${dot(36,70,2)}${dot(50,71,2.4)}${dot(64,70,2)}${sp(86,86,4)}${sp(14,88,3)}`,
+  wand:`<path d="M24 86 L58 44" ${S} stroke-width="7"/><path d="M24 86 L58 44" stroke="${C.blue}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="${star(64,34,20,8.5,10)}" fill="${C.yellow}" ${S}/>
+        <path d="M30 30 q-6 -10 -16 -8 M88 58 q8 4 6 14" fill="none" ${S} stroke-width="1.6" stroke-dasharray="2 4"/>
+        ${sp(22,46,4)}${sp(86,16,5)}${dot(80,70,1.6)}${dot(36,16,1.4)}`,
+  teacup:`<path d="M18 80 Q50 92 82 80 Q50 72 18 80 Z" fill="${C.card}" ${S} stroke-width="2.2"/>
+        <path d="M76 52 Q92 52 88 64 Q84 72 72 68" fill="none" ${S}/>
+        <path d="M22 44 L78 44 Q78 74 50 78 Q22 74 22 44 Z" fill="${C.blue}" ${S}/>
+        <ellipse cx="50" cy="44" rx="28" ry="5" fill="${C.card}" ${S} stroke-width="2.2"/>
+        ${dot(36,58,2.4)}${dot(50,64,2.4)}${dot(64,56,2.4)}${dot(44,70,2)}${dot(60,69,2)}
+        <path d="M40 34 q-6 -8 0 -14 q6 -6 0 -12 M56 34 q-6 -8 0 -14" fill="none" ${S} stroke-width="1.8"/>`,
+};
+
+const LEVELS={
+  easy:{pairs:8,cols:4,bw:520},
+  medium:{pairs:10,cols:5,bw:620},
+  hard:{pairs:12,cols:6,bw:720},
+  advanced:{pairs:15,cols:6,bw:720,maxMoves:26},
+};
+
+const BORDER="M6 6 Q30 3 52 5 T94 6 Q97 40 95 70 T94 128 Q70 131 48 129 T6 128 Q3 96 5 64 T6 6 Z";
+const BORDER2="M8 4 Q50 7 93 4 M97 8 Q94 66 96 126 M92 131 Q50 128 7 130 M3 125 Q6 66 4 9";
+
+function backSVG(){
+  return `<svg viewBox="0 0 100 134" filter="url(#wobble)">
+    <path d="${BORDER}" class="fill-back" ${S} stroke-width="1.9"/>
+    <path d="${BORDER2}" fill="none" ${S} stroke-width="1" opacity=".55"/>
+    <path d="M14 14 Q50 11 86 14 Q89 67 86 120 Q50 123 14 120 Q11 67 14 14Z" fill="none" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 5" stroke-linecap="round"/>
+    <g fill="none" ${S} stroke-width="1.6"><path d="M22 82 Q50 52 82 60"/><path d="M24 90 Q52 62 84 70"/><path d="M28 98 Q56 72 84 80"/></g>
+    <path d="${star(50,58,15,6.5,8)}" fill="${C.yellow}" ${S} stroke-width="2.2"/>
+    ${sp(28,36,5)}${sp(76,104,4)}${dot(72,30,1.6)}${dot(30,108,1.6)}${dot(80,44,1.2)}
+  </svg>`;
+}
+function frontSVG(icon){
+  return `<svg viewBox="0 0 100 134" filter="url(#wobble)">
+    <path d="${BORDER}" fill="${C.card}" ${S} stroke-width="1.9"/>
+    <path d="${BORDER2}" fill="none" ${S} stroke-width="1" opacity=".55"/>
+    <g class="icon" style="transform-origin:50px 67px;transform-box:view-box"><g transform="translate(6 23) scale(.88)">${ICONS[icon]}</g></g>
+  </svg>`;
+}
+
+function box(el,kind){
+  const cls=kind==="blue"?"fill-btn":kind==="note"?"fill-note":"";
+  const svg=`<svg viewBox="0 0 100 40" preserveAspectRatio="none" filter="url(#wobble)">
+    <path d="M4 5 Q50 1 96 4 Q99 20 96 36 Q50 39 4 36 Q1 20 4 5Z" class="${cls}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <path d="M7 2 Q50 5 95 2 M3 34 Q50 40 92 38" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".5"/></svg>`;
+  el.insertAdjacentHTML("afterbegin",svg);
+}
+document.querySelectorAll("[data-box]").forEach(el=>box(el,el.dataset.box));
+document.getElementById("headStar").setAttribute("d",star(276,46,13,5.5,10));
+document.getElementById("headStar2").setAttribute("d",star(62,62,6,2.6));
+
+(function doodles(){
+  const d=document.getElementById("doodles"),w=innerWidth,h=innerHeight;let s="";
+  for(let i=0;i<22;i++){
+    const x=Math.random()*w,y=Math.random()*h,k=Math.random();
+    if(k<.45)s+=`<path d="${star(x,y,4+Math.random()*4,2)}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" opacity=".35"/>`;
+    else if(k<.8)s+=`<circle cx="${x}" cy="${y}" r="${1+Math.random()*1.5}" fill="currentColor" opacity=".3"/>`;
+    else s+=`<path d="M${x} ${y} q8 -10 16 0 t16 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".28"/>`;
+  }
+  d.setAttribute("viewBox",`0 0 ${w} ${h}`);d.innerHTML=s;
+})();
+
+const themeIco=document.getElementById("themeIco");
+function setTheme(dark){
+  document.body.classList.toggle("dark",dark);
+  themeIco.innerHTML=dark
+    ? `<svg viewBox="0 0 26 26" width="26" height="26"><circle cx="13" cy="13" r="5.5" fill="${C.yellow}" stroke="currentColor" stroke-width="1.6"/>${[0,45,90,135,180,225,270,315].map(a=>`<path d="M13 4 v-2.5" transform="rotate(${a} 13 13)" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`).join("")}</svg>`
+    : `<svg viewBox="0 0 26 26" width="26" height="26"><path d="M16 3 A10 10 0 1 0 23 17 A8 8 0 0 1 16 3 Z" fill="${C.yellow}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="${star(21,6,3,1.3)}" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`;
+  if(!INIT)try{localStorage.setItem("memTheme",dark?"dark":"light")}catch(e){}
+}
+document.getElementById("theme").onclick=()=>setTheme(!document.body.classList.contains("dark"));
+
+const board=document.getElementById("board"),starsEl=document.getElementById("stars");
+const movesEl=document.getElementById("moves"),movesLabel=document.getElementById("movesLabel"),movesTag=document.getElementById("movesTag"),timeEl=document.getElementById("time");
+let level="easy",cfg=LEVELS.easy,first=null,lock=false,moves=0,pairs=0,seconds=0,timer=null;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function start(lv=level){
+  level=lv;cfg=LEVELS[lv];
+  if(!INIT)try{localStorage.setItem("memLevel",lv)}catch(e){}
+  document.querySelectorAll("[data-level]").forEach(b=>b.classList.toggle("active",b.dataset.level===lv));
+  board.innerHTML="";first=null;lock=false;moves=pairs=seconds=0;clearInterval(timer);timer=null;
+  board.style.setProperty("--cols",cfg.cols);board.style.setProperty("--rows",cfg.pairs*2/cfg.cols);board.style.setProperty("--bw",cfg.bw+"px");
+  starsEl.style.setProperty("--ss",cfg.pairs>10?"18px":"24px");
+  starsEl.innerHTML=Array.from({length:cfg.pairs},()=>`<svg viewBox="0 0 26 26"><path d="${star(13,13,11,4.8)}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`).join("");
+  movesLabel.textContent=cfg.maxMoves?"försök kvar":"drag";
+  updateHud();document.getElementById("win").classList.remove("show");
+  const keys=shuffle(Object.keys(ICONS)).slice(0,cfg.pairs);
+  shuffle([...keys,...keys]).forEach((k,i)=>{
+    const c=document.createElement("div");c.className="card";c.dataset.k=k;
+    c.style.setProperty("--tilt",(Math.random()*4-2).toFixed(1)+"deg");
+    c.innerHTML=`<div class="inner"><div class="face back">${backSVG()}</div><div class="face front">${frontSVG(k)}</div></div>`;
+    c.style.opacity=0;setTimeout(()=>{c.style.transition="opacity .4s, transform .3s";c.style.opacity=1},i*35);
+    c.addEventListener("click",()=>flip(c));board.appendChild(c);
+  });
+}
+
+function flip(card){
+  if(lock||card===first||card.classList.contains("matched")||card.classList.contains("flipped"))return;
+  if(!timer)timer=setInterval(()=>{seconds++;updateHud()},1000);
+  card.classList.add("flipped");
+  if(!first){first=card;return}
+  moves++;const a=first,b=card;first=null;
+  if(a.dataset.k===b.dataset.k){
+    setTimeout(()=>{
+      [a,b].forEach(c=>{c.classList.add("matched");c.querySelector(".front svg").setAttribute("filter","url(#boil)");burst(c)});
+      yay(b);pairs++;updateHud();
+      if(pairs===cfg.pairs)setTimeout(()=>finish(true),900);
+      else if(cfg.maxMoves&&moves>=cfg.maxMoves){lock=true;setTimeout(()=>finish(false),900)}
+    },350);
+  }else{
+    lock=true;const out=cfg.maxMoves&&moves>=cfg.maxMoves;
+    setTimeout(()=>{a.classList.add("wrong");b.classList.add("wrong")},700);
+    setTimeout(()=>{[a,b].forEach(c=>c.classList.remove("flipped","wrong"));if(out)finish(false);else lock=false},1250);
+  }
+  updateHud();
+}
+
+function burst(card){
+  const r=card.getBoundingClientRect(),cols=[C.yellow,C.blue,C.rose,C.card];
+  for(let i=0;i<7;i++){
+    const ang=Math.random()*Math.PI*2,dist=50+Math.random()*40;
+    const el=document.createElement("div");el.className="burst";
+    el.style.left=r.left+r.width/2-11+scrollX+"px";el.style.top=r.top+r.height/2-11+scrollY+"px";
+    el.style.setProperty("--dx",Math.cos(ang)*dist+"px");el.style.setProperty("--dy",Math.sin(ang)*dist+"px");
+    el.innerHTML=`<svg viewBox="0 0 22 22" width="22" height="22"><path d="${star(11,11,9,4)}" fill="${cols[i%4]}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),1000);
+  }
+}
+function yay(card){
+  const r=card.getBoundingClientRect(),words=["ett par!","snyggt!","yay!","bra jobbat!","wow!"];
+  const el=document.createElement("div");el.className="yay";el.textContent=words[Math.random()*words.length|0];
+  el.style.left=r.left+r.width/2+scrollX+"px";el.style.top=r.top-20+scrollY+"px";
+  document.body.appendChild(el);setTimeout(()=>el.remove(),1300);
+}
+function updateHud(){
+  const left=cfg.maxMoves?cfg.maxMoves-moves:null;
+  movesEl.textContent=cfg.maxMoves?left:moves;
+  movesTag.classList.toggle("low",!!cfg.maxMoves&&left<=5);
+  timeEl.textContent=`${seconds/60|0}:${String(seconds%60).padStart(2,"0")}`;
+  [...starsEl.children].forEach((s,i)=>s.classList.toggle("on",i<pairs));
+}
+function finish(won){
+  clearInterval(timer);lock=true;
+  document.getElementById("winTitle").textContent=won?"Hurra!":"Åh nej!";
+  document.getElementById("winText").textContent=won
+    ?`du hittade alla par på ${moves} drag och ${timeEl.textContent}`
+    :`försöken tog slut – du hittade ${pairs} av ${cfg.pairs} par`;
+  document.querySelector("#again span").textContent=won?"spela igen":"försök igen";
+  document.getElementById("win").classList.add("show");
+  if(!won)return;
+  const cols=[C.yellow,C.blue,C.rose,C.sage,C.peri];
+  for(let i=0;i<70;i++){
+    const el=document.createElement("div");el.className="fall";el.style.left=Math.random()*100+"vw";
+    el.style.animationDuration=2.5+Math.random()*2.5+"s";el.style.animationDelay=Math.random()*1.2+"s";
+    const sz=10+Math.random()*16;el.style.width=el.style.height=sz+"px";
+    el.innerHTML=i%6?`<svg viewBox="0 0 22 22" width="100%" height="100%"><path d="${star(11,11,9,4)}" fill="${cols[i%5]}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/></svg>`
+      :`<svg viewBox="0 0 22 22" width="100%" height="100%"><circle cx="11" cy="11" r="3" fill="currentColor" opacity=".7"/></svg>`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),6500);
+  }
+}
+document.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>start(b.dataset.level));
+document.getElementById("restart").onclick=()=>start();
+document.getElementById("again").onclick=()=>start();
+function demo(d){
+  const cards=[...board.children],uniq=[...new Set(cards.map(c=>c.dataset.k))];
+  const matchN=n=>{uniq.slice(0,n).forEach(k=>cards.filter(c=>c.dataset.k===k).forEach(c=>{c.classList.add("matched");c.querySelector(".front svg").setAttribute("filter","url(#boil)")}));pairs=n};
+  if(d==="progress"){matchN(3);moves=5;seconds=23;const c=cards.find(c=>!c.classList.contains("matched"));c.classList.add("flipped");first=c}
+  if(d==="low"){matchN(4);moves=cfg.maxMoves-3;seconds=71}
+  if(d==="win"){matchN(cfg.pairs);moves=cfg.pairs+6;seconds=48;updateHud();finish(true)}
+  if(d==="lose"){matchN(5);moves=cfg.maxMoves;seconds=95;updateHud();finish(false)}
+  updateHud();
+}
+window.addEventListener("message",e=>{if(e.data&&typeof e.data.dark==="boolean")setTheme(e.data.dark)});
+let saved={};
+if(INIT)saved={t:INIT.theme,l:INIT.level};
+else try{saved={t:localStorage.getItem("memTheme"),l:localStorage.getItem("memLevel")}}catch(e){}
+setTheme(saved.t==="dark");
+start(LEVELS[saved.l]?saved.l:"easy");
+if(INIT&&INIT.demo)demo(INIT.demo);
+</script>
+</body>
+</html>

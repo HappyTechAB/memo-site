@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory – alla skärmar</title>
+<style>
+  @font-face{font-family:"Sacramento";src:url(data:font/ttf;base64,__SACRAMENTO__) format("truetype")}
+  @font-face{font-family:"Gochi Hand";src:url(data:font/ttf;base64,__GOCHI__) format("truetype")}
+  @font-face{font-family:"Patrick Hand";src:url(data:font/ttf;base64,__PATRICK__) format("truetype")}
+  :root{--ink:#4a3c4f;--s:.72}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#efebdd;color:var(--ink);font-family:"Gochi Hand",cursive;min-height:100vh;padding:20px 0 40px}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  header{text-align:center;padding:0 16px}
+  h1{font-family:"Sacramento";font-weight:400;font-size:4.2rem;line-height:1}
+  .sub{font-family:"Patrick Hand";letter-spacing:.35em;text-transform:uppercase;font-size:.9rem;opacity:.8;margin:4px 0 16px}
+  .controls{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:1.25rem;margin-bottom:10px}
+  .seg{display:flex;gap:6px}
+  .seg button{font:inherit;color:var(--ink);background:none;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:3px 14px;cursor:pointer;transition:transform .2s}
+  .seg button:hover{transform:rotate(-2deg)}
+  .seg button.on{background:#bccbef;transform:rotate(-2deg) scale(1.06)}
+  input[type=range]{accent-color:#8f96e3;width:130px;vertical-align:middle}
+  .hint{text-align:center;opacity:.7;font-size:1.05rem;margin-bottom:8px}
+  .rowTitle{font-size:1.5rem;padding:18px 32px 0}
+  .row{display:flex;gap:34px;overflow-x:auto;padding:16px 32px 26px;scrollbar-color:#b4bca3 transparent}
+  .row.hide,.rowTitle.hide{display:none}
+  .shot{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .shot:nth-child(odd) .phone{transform:rotate(-.8deg)}
+  .shot:nth-child(even) .phone{transform:rotate(.8deg)}
+  .phone{width:calc(390px*var(--s) + 20px);height:calc(844px*var(--s) + 38px);border:2.5px solid var(--ink);
+    border-radius:255px 40px 225px 40px/40px 225px 40px 255px;border-radius:calc(46px*var(--s) + 10px);
+    background:#fbf8ee;padding:24px 10px 14px;position:relative;box-shadow:3px 4px 0 rgba(74,60,79,.15)}
+  .phone::before{content:"";position:absolute;top:10px;left:50%;width:46px;height:5px;border-radius:5px;background:var(--ink);opacity:.7;transform:translateX(-50%)}
+  .screen{width:calc(390px*var(--s));height:calc(844px*var(--s));overflow:hidden;border-radius:calc(36px*var(--s));border:1.5px solid var(--ink)}
+  .screen iframe{width:390px;height:844px;border:0;transform:scale(var(--s));transform-origin:0 0;display:block}
+  .label{font-size:1.35rem;text-align:center}
+  .label small{display:block;font-family:"Patrick Hand";font-size:.95rem;opacity:.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>Memory</h1>
+  <p class="sub">alla skärmar</p>
+  <div class="controls">
+    <div class="seg" id="mode">
+      <button data-mode="light" class="on">ljust</button>
+      <button data-mode="dark">mörkt</button>
+      <button data-mode="both">båda</button>
+    </div>
+    <label>storlek <input type="range" id="size" min="45" max="100" value="72"></label>
+  </div>
+  <p class="hint">alla telefoner är spelbara – klicka på korten!</p>
+</header>
+<div class="rowTitle" id="t-light">ljust tema</div>
+<div class="row" id="r-light"></div>
+<div class="rowTitle hide" id="t-dark">mörkt tema</div>
+<div class="row hide" id="r-dark"></div>
+
+<script>
+const GAME=__GAME__;
+const SCREENS=[
+  {level:"easy",label:"Easy",note:"startskärm · 16 kort"},
+  {level:"easy",demo:"progress",label:"Easy – pågående",note:"vända kort & hittade par"},
+  {level:"medium",label:"Medium",note:"20 kort"},
+  {level:"hard",label:"Hard",note:"24 kort"},
+  {level:"advanced",label:"Advanced",note:"30 kort · 26 försök"},
+  {level:"advanced",demo:"low",label:"Advanced – få försök kvar",note:"räknaren varnar"},
+  {level:"easy",demo:"win",label:"Vinst",note:"hurra-lapp & stjärnregn"},
+  {level:"advanced",demo:"lose",label:"Förlust",note:"försöken tog slut"},
+];
+const built={};
+function build(theme){
+  if(built[theme])return;built[theme]=true;
+  const row=document.getElementById("r-"+theme);
+  SCREENS.forEach(sc=>{
+    const init={theme,level:sc.level,demo:sc.demo||null};
+    const el=document.createElement("div");el.className="shot";
+    el.innerHTML=`<div class="phone"><div class="screen"><iframe title="${sc.label}"></iframe></div></div><div class="label">${sc.label}<small>${sc.note}</small></div>`;
+    el.querySelector("iframe").srcdoc=GAME.replace("<head>",`<head><script>window.MEM_INIT=${JSON.stringify(init)}<\/script>`);
+    row.appendChild(el);
+  });
+}
+function setMode(m){
+  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  const showL=m!=="dark",showD=m!=="light";
+  if(showD)build("dark");
+  ["light","dark"].forEach(t=>{
+    const show=t==="light"?showL:showD;
+    document.getElementById("r-"+t).classList.toggle("hide",!show);
+    document.getElementById("t-"+t).classList.toggle("hide",!(show&&m==="both"));
+  });
+}
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.getElementById("size").oninput=e=>document.documentElement.style.setProperty("--s",e.target.value/100);
+build("light");setMode("light");
+</script>
+</body>
+</html>
