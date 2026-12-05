@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory – alla skärmar</title>
+<title>Memo – all screens</title>
 <style>
   @font-face{font-family:"Sacramento";src:url(data:font/ttf;base64,__SACRAMENTO__) format("truetype")}
   @font-face{font-family:"Gochi Hand";src:url(data:font/ttf;base64,__GOCHI__) format("truetype")}
@@ -41,41 +41,49 @@
 </head>
 <body>
 <header>
-  <h1>Memory</h1>
-  <p class="sub">alla skärmar</p>
+  <h1>Memo</h1>
+  <p class="sub">all screens</p>
   <div class="controls">
     <div class="seg" id="mode">
-      <button data-mode="light" class="on">ljust</button>
-      <button data-mode="dark">mörkt</button>
-      <button data-mode="both">båda</button>
+      <button data-mode="light" class="on">light</button>
+      <button data-mode="dark">dark</button>
+      <button data-mode="both">both</button>
     </div>
-    <label>storlek <input type="range" id="size" min="45" max="100" value="72"></label>
+    <label>size <input type="range" id="size" min="45" max="100" value="72"></label>
   </div>
-  <p class="hint">alla telefoner är spelbara – klicka på korten!</p>
+  <p class="hint">every phone is playable – tap the cards!</p>
 </header>
-<div class="rowTitle" id="t-light">ljust tema</div>
+<div class="rowTitle" id="t-light">light theme</div>
 <div class="row" id="r-light"></div>
-<div class="rowTitle hide" id="t-dark">mörkt tema</div>
+<div class="rowTitle hide" id="t-dark">dark theme</div>
 <div class="row hide" id="r-dark"></div>
 
 <script>
 const GAME=__GAME__;
 const SCREENS=[
-  {level:"easy",label:"Easy",note:"startskärm · 16 kort"},
-  {level:"easy",demo:"progress",label:"Easy – pågående",note:"vända kort & hittade par"},
-  {level:"medium",label:"Medium",note:"20 kort"},
-  {level:"hard",label:"Hard",note:"24 kort"},
-  {level:"advanced",label:"Advanced",note:"30 kort · 26 försök"},
-  {level:"advanced",demo:"low",label:"Advanced – få försök kvar",note:"räknaren varnar"},
-  {level:"easy",demo:"win",label:"Vinst",note:"hurra-lapp & stjärnregn"},
-  {level:"advanced",demo:"lose",label:"Förlust",note:"försöken tog slut"},
+  {screen:"onboard",demo:"filled",label:"Welcome",note:"username, character & colors"},
+  {screen:"home",label:"Home",note:"pick a level or multiplayer"},
+  {level:"easy",label:"Easy",note:"16 cards"},
+  {level:"easy",demo:"progress",label:"Easy – in progress",note:"flipped cards & found pairs"},
+  {level:"medium",label:"Medium",note:"20 cards"},
+  {level:"hard",label:"Hard",note:"24 cards"},
+  {level:"advanced",label:"Advanced",note:"30 cards · 26 tries"},
+  {level:"advanced",demo:"low",label:"Advanced – few tries left",note:"the counter warns"},
+  {level:"easy",demo:"win",label:"Win",note:"hooray note & star rain"},
+  {level:"advanced",demo:"lose",label:"Lose",note:"out of tries"},
+  {screen:"mp-count",label:"Multiplayer – players",note:"2–4 players"},
+  {screen:"mp-diff",label:"Multiplayer – mode",note:"medium or hard"},
+  {screen:"mp-lobby",label:"Multiplayer – invite",note:"QR code & share code"},
+  {screen:"mp-game",mode:"hard",demo:"turn",label:"Multiplayer – next turn",note:"active player grows & pops up"},
+  {screen:"mp-game",mode:"hard",demo:"out",label:"Multiplayer – player out",note:"hard: tries per player"},
+  {screen:"mp-game",mode:"medium",n:4,demo:"win",label:"Multiplayer – winner",note:"ranking of all players"},
 ];
 const built={};
 function build(theme){
   if(built[theme])return;built[theme]=true;
   const row=document.getElementById("r-"+theme);
   SCREENS.forEach(sc=>{
-    const init={theme,level:sc.level,demo:sc.demo||null};
+    const {label,note,...rest}=sc;const init={theme,...rest};
     const el=document.createElement("div");el.className="shot";
     el.innerHTML=`<div class="phone"><div class="screen"><iframe title="${sc.label}"></iframe></div></div><div class="label">${sc.label}<small>${sc.note}</small></div>`;
     el.querySelector("iframe").srcdoc=GAME.replace("<head>",`<head><script>window.MEM_INIT=${JSON.stringify(init)}<\/script>`);
