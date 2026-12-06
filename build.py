@@ -88,7 +88,8 @@ manifest = {
 open("docs/manifest.json","w").write(json.dumps(manifest, indent=2))
 
 # ── service worker ─────────────────────────────────────────────────────────────
-build_date = date.today().isoformat().replace("-","")
+from datetime import datetime
+build_date = datetime.now().strftime("%Y%m%d%H%M%S")
 sw = open("sw.js").read().replace("__BUILD_DATE__", build_date)
 open("docs/sw.js","w").write(sw)
 shutil.copy("firebase.js", "docs/firebase.js")
