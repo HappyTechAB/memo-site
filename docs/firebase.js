@@ -18,6 +18,12 @@ const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function genCode() {
   return Array.from({length: 4}, () => CHARS[Math.random() * 32 | 0]).join('');
 }
+// Firebase converts arrays to objects ({0:x,1:y}). Always normalize before use.
+function toArr(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  return Object.values(val);
+}
 
 window.FB = {
 
@@ -49,7 +55,7 @@ window.FB = {
     if (!snap.exists()) throw new Error('Room not found. Check the code and try again.');
     const room = snap.val();
     if (room.status !== 'lobby') throw new Error('This game has already started.');
-    const players = room.players || [];
+    const players = toArr(room.players);
     if (players.length >= room.n) throw new Error('This room is full.');
     const playerIndex = players.length;
     await ref.child(`players/${playerIndex}`).set(
@@ -62,7 +68,15 @@ window.FB = {
     // Subscribes to all room changes. cb(room) called on every change.
     // Returns an unsubscribe function.
     const ref = db.ref(`rooms/${code}`);
-    const handler = snap => cb(snap.val());
+    const handler = snap => {
+      const room = snap.val();
+      if (room) {
+        room.players = toArr(room.players);
+        room.cards   = toArr(room.cards);
+        room.flipped = toArr(room.flipped);
+      }
+      cb(room);
+    };
     ref.on('value', handler);
     return () => ref.off('value', handler);
   },
@@ -86,7 +100,7 @@ window.FB = {
     // Appends cardIdx to flipped (max 2).
     const ref = db.ref(`rooms/${code}/flipped`);
     const snap = await ref.once('value');
-    const current = snap.val() || [];
+    const current = toArr(snap.val());
     if (current.length < 2 && !current.includes(cardIdx)) {
       await ref.set([...current, cardIdx]);
     }
@@ -104,7 +118,7 @@ window.FB = {
     await db.ref(`rooms/${code}`).update(updates);
     // Check if all pairs found
     const snap = await db.ref(`rooms/${code}/cards`).once('value');
-    const cards = snap.val() || [];
+    const cards = toArr(snap.val());
     if (cards.every(c => c.matched)) {
       await this.writeGameOver(code, mp.players);
     }
