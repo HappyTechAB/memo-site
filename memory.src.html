@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="Memo">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
 <style>
   @font-face{font-family:"Patrick Hand";src:url(data:font/ttf;base64,__PATRICK__) format("truetype")}
   @font-face{font-family:"Gochi Hand";src:url(data:font/ttf;base64,__GOCHI__) format("truetype")}
@@ -743,8 +746,13 @@ $("obGo").onclick=()=>{
   if(obMode==="join")openJoined();else goHome();
 };
 
+/* ---------- multiplayer state ---------- */
+let myPlayerIndex=0,fbUnsub=null,netMode=false,fbGameStarted=false,fbLastFlipped=[],fbPrevTurn=-1;
+
 /* ---------- home ---------- */
 function goHome(){
+  fbGameStarted=false;netMode=false;
+  if(fbUnsub){fbUnsub();fbUnsub=null;}
   $("homeAv").innerHTML=avatar(profile);
   $("homeHi").innerHTML=`Hi, ${esc(profile.name)}!<small>tap to edit</small>`;
   $("mpHeads").innerHTML=DEMO_PLAYERS.slice(1,4).map(avatar).join("");
@@ -762,6 +770,32 @@ function joinUrl(){
   const base=/^https?:/.test(location.protocol)?location.origin+location.pathname:"https://memo.app/";
   return `${base}?join=${lobby.code}&n=${lobby.n}&m=${lobby.mode}`;
 }
+function onRoomUpdate(room){
+  if(!room)return;
+  // Handle rematch: status reset to 'playing' with new cards
+  if(room.status==='playing'&&fbGameStarted&&room.cards){
+    const matched=room.cards.filter(c=>c.matched).length;
+    if(matched===0){fbGameStarted=false;fbLastFlipped=[];fbPrevTurn=-1;}
+  }
+  // Lobby: update player list
+  if(room.status==='lobby'&&room.players){
+    lobby.players=room.players;
+    if($("mpLobby").classList.contains("on"))renderLobby();
+    return;
+  }
+  // Game start
+  if(room.status==='playing'&&!fbGameStarted){
+    fbGameStarted=true;
+    lobby.players=room.players;
+    const iconOrder=room.cards.map(c=>c.icon);
+    startMp(room.players,room.mode,iconOrder);
+    return;
+  }
+  // Card flips and game events
+  if(room.status==='playing'&&fbGameStarted){
+    onNetworkState(room);
+  }
+}
 function openMp(step){
   const setup=step<3;
   $("mpCount").classList.toggle("on",setup);$("mpDiff").classList.toggle("on",setup);$("mpLobby").classList.toggle("on",!setup);
@@ -777,7 +811,21 @@ function renderSetup(){
   $("medTxt").textContent=lobby.n?`40 cards · ${MP_TRIES_MED[lobby.n]} tries each`:"40 cards · limited tries each";
   $("hardTxt").textContent=lobby.n?`60 cards · ${MP_TRIES[lobby.n]} tries each`:"60 cards · limited tries each";
 }
-const setupNext=()=>{renderSetup();if(lobby.n&&lobby.mode)setTimeout(()=>openMp(3),350)};
+const setupNext=()=>{
+  renderSetup();
+  if(!lobby.n||!lobby.mode)return;
+  setTimeout(async()=>{
+    if(lobby.host){
+      lobby.code=await FB.createRoom(profile,lobby.n,lobby.mode);
+      netMode=true;
+      myPlayerIndex=0;
+      if(fbUnsub)fbUnsub();
+      fbUnsub=FB.listenRoom(lobby.code,onRoomUpdate);
+      FB.registerDisconnect(lobby.code,0);
+    }
+    openMp(3);
+  },350);
+};
 document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{lobby.n=+b.dataset.n;lobby.players=lobby.players.slice(0,lobby.n);setupNext()});
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{lobby.mode=b.dataset.mode;setupNext()});
 function qrSVG(text){
@@ -812,18 +860,39 @@ function renderLobby(){
   $("mpStart").disabled=!full;
 }
 $("mpAdd").onclick=()=>openOnboard("guest");
-$("mpStart").onclick=()=>startMp(lobby.players,lobby.mode);
+$("mpStart").onclick=async()=>{
+  if(!netMode){startMp(lobby.players,lobby.mode);return;}
+  const mode=lobby.mode;
+  const pairsCount=MP_PAIRS[mode];
+  const keys=shuffle(Object.keys(ICONS)).slice(0,pairsCount);
+  const iconOrder=shuffle([...keys,...keys]);
+  await FB.startGame(lobby.code,iconOrder);
+  // onRoomUpdate will trigger startMp on all clients
+};
 $("mpShare").onclick=async()=>{
   const url=joinUrl(),text=`Join my Memo game! Code: MEMO-${lobby.code}`;
   if(navigator.share){try{await navigator.share({title:"Memo",text,url})}catch(e){}}
   else location.href=`sms:?&body=${encodeURIComponent(text+" "+url)}`;
 };
 $("mpCopy").onclick=()=>{navigator.clipboard?.writeText(joinUrl()).then(()=>toast("link copied!"),()=>toast(joinUrl()))};
-function openJoined(){
+async function openJoined(){
   const q=new URLSearchParams(location.search);
-  lobby={n:+q.get("n")||2,mode:q.get("m")||"medium",code:q.get("join"),host:false,
-    players:[{name:"Host",fig:"bob",hair:"#4a3c4f",skin:SKIN[1],eyes:EYES[0]},profile]};
-  openMp(3);$("mpPlayersQ").textContent+=" · waiting for the host to start…";
+  const code=q.get("join");
+  if(!code){goHome();return;}
+  try{
+    const {playerIndex,room}=await FB.joinRoom(code,profile);
+    myPlayerIndex=playerIndex;
+    netMode=true;
+    lobby={n:room.n,mode:room.mode,code,host:false,players:room.players};
+    if(fbUnsub)fbUnsub();
+    fbUnsub=FB.listenRoom(code,onRoomUpdate);
+    FB.registerDisconnect(code,playerIndex);
+    openMp(3);
+    $("mpPlayersQ").textContent=`Players ${lobby.players.length}/${lobby.n} · ${lobby.mode}`;
+  }catch(e){
+    toast(e.message||"Could not join game.");
+    goHome();
+  }
 }
 
 /* ---------- game ---------- */
@@ -852,17 +921,17 @@ function fit(){
 }
 new ResizeObserver(fit).observe(wrap);
 
-function deal(lv){
+function deal(lv,iconOrder=null){
   level=lv;cfg=mp?{...LEVELS[lv],pairs:MP_PAIRS[lv]}:LEVELS[lv];
   board.innerHTML="";first=null;lock=false;moves=pairs=seconds=0;clearInterval(timer);timer=null;
   $("win").classList.remove("show");$("gLevel").textContent=cfg.name;$("tbTitle").textContent=cfg.name;wrap.style.paddingBottom=(mp?4:cfg.pad)+"px";
-  const keys=shuffle(Object.keys(ICONS)).slice(0,cfg.pairs);
-  shuffle([...keys,...keys]).forEach((k,i)=>{
-    const c=document.createElement("div");c.className="card";c.dataset.k=k;
+  const ordered=iconOrder||(()=>{const ks=shuffle(Object.keys(ICONS)).slice(0,cfg.pairs);return shuffle([...ks,...ks])})();
+  ordered.forEach((k,i)=>{
+    const c=document.createElement("div");c.className="card";c.dataset.k=k;c.dataset.idx=i;
     c.style.setProperty("--tilt",(Math.random()*4-2).toFixed(1)+"deg");
     c.innerHTML=`<div class="inner"><div class="face back">${backSVG()}</div><div class="face front">${frontSVG(k)}</div></div>`;
     if(!INIT){c.style.opacity=0;setTimeout(()=>{c.style.transition="opacity .4s, transform .3s";c.style.opacity=1},i*30)}
-    c.addEventListener("click",()=>flip(c));board.appendChild(c);
+    c.addEventListener("click",()=>netMode?netFlip(c):flip(c));board.appendChild(c);
   });
 }
 function startSolo(lv=level){
@@ -874,10 +943,10 @@ function startSolo(lv=level){
   movesLabel.textContent=cfg.maxMoves?"tries left":"moves";
   updateHud();requestAnimationFrame(fit);
 }
-function startMp(players,mode){
+function startMp(players,mode,iconOrder=null){
   mp={mode,cur:0,max:(mode==="hard"?MP_TRIES:MP_TRIES_MED)[players.length],players:players.map(p=>({...p,pairs:0,used:0,out:false}))};
   show("game");$("s-game").classList.add("mp");$("s-game").classList.toggle("mp-hard",mode==="hard");
-  deal(mode);renderPlayers();requestAnimationFrame(fit);
+  deal(mode,iconOrder);renderPlayers();requestAnimationFrame(fit);
   if(!INIT)setTimeout(()=>showTurn(0),400);
 }
 function renderPlayers(){
@@ -984,8 +1053,92 @@ function finishMp(){
   $("winRank").innerHTML=ranked.map((p,i)=>`<div>${i+1}. ${avatar(p)}<span>${esc(p.name)} – ${p.pairs} pairs${p.out?" (out)":""}</span></div>`).join("");
   confetti();
 }
+function netFlip(card){
+  if(!mp||card.classList.contains("matched")||card.classList.contains("flipped")||lock)return;
+  if(mp.cur!==myPlayerIndex)return; // not my turn
+  const idx=+card.dataset.idx;
+  FB.writeFlip(lobby.code,idx);
+  // Firebase echo will trigger the visual flip via onNetworkState
+}
+function onNetworkState(room){
+  if(!room||!mp)return;
+  const flipped=room.flipped||[];
+  // New first flip
+  if(flipped.length===1&&fbLastFlipped.length===0){
+    fbLastFlipped=flipped.slice();
+    const card=board.querySelector(`[data-idx="${flipped[0]}"]`);
+    if(card)card.classList.add("flipped");
+  }
+  // New second flip → resolve
+  if(flipped.length===2&&fbLastFlipped.length<=1){
+    fbLastFlipped=flipped.slice();
+    const cardA=board.querySelector(`[data-idx="${flipped[0]}"]`);
+    const cardB=board.querySelector(`[data-idx="${flipped[1]}"]`);
+    if(cardA)cardA.classList.add("flipped");
+    if(cardB)cardB.classList.add("flipped");
+    // Only the current player writes the resolution
+    if(mp.cur===myPlayerIndex){
+      const P=mp.players[mp.cur];P.used++;
+      const isMatch=cardA&&cardB&&cardA.dataset.k===cardB.dataset.k;
+      const outNow=mp.max&&P.used>=mp.max;
+      if(isMatch){
+        setTimeout(()=>FB.writeMatch(lobby.code,flipped,mp),350);
+      }else{
+        setTimeout(()=>FB.writeMiss(lobby.code,flipped,mp,outNow),1250);
+      }
+    }
+  }
+  // Cards reset (new turn started)
+  if(flipped.length===0&&fbLastFlipped.length===2){
+    fbLastFlipped=[];
+    // Unflip non-matched cards
+    board.querySelectorAll(".card.flipped:not(.matched)").forEach(c=>c.classList.remove("flipped","wrong"));
+    lock=false;
+  }
+  // Sync matched cards
+  if(room.cards){
+    room.cards.forEach((c,i)=>{
+      const el=board.querySelector(`[data-idx="${i}"]`);
+      if(el&&c.matched&&!el.classList.contains("matched")){
+        el.classList.add("matched");burst(el);pairs++;
+      }
+    });
+  }
+  // Sync players and turn
+  if(room.players){
+    const prevTurn=mp.cur;
+    mp.players=room.players;
+    mp.cur=room.turn;
+    renderPlayers();
+    if(room.turn!==prevTurn&&room.turn!==undefined&&fbPrevTurn>=0){
+      showTurn(room.turn);
+    }
+    fbPrevTurn=room.turn;
+  }
+  // Reconnect self
+  if(room.players&&room.turn===myPlayerIndex&&room.players[myPlayerIndex]){
+    FB.reconnect(lobby.code,myPlayerIndex);
+  }
+  // Game over
+  if(room.status==='done'){
+    finishMp();
+  }
+}
 $("restart").onclick=()=>startSolo();
-$("again").onclick=()=>mp?startMp(mp.players,mp.mode):startSolo();
+$("again").onclick=async()=>{
+  if(!mp){startSolo();return;}
+  if(netMode&&myPlayerIndex===0){
+    fbGameStarted=false;fbLastFlipped=[];fbPrevTurn=-1;
+    const mode=mp.mode;
+    const pairsCount=MP_PAIRS[mode];
+    const keys=shuffle(Object.keys(ICONS)).slice(0,pairsCount);
+    const iconOrder=shuffle([...keys,...keys]);
+    await FB.startGame(lobby.code,iconOrder);
+  }else if(!netMode){
+    startMp(mp.players,mp.mode);
+  }
+  // In network mode, onRoomUpdate handles the restart for all clients
+};
 $("toMenu").onclick=()=>{$("win").classList.remove("show");goHome()};
 window.addEventListener("message",e=>{if(e.data&&typeof e.data.dark==="boolean")setTheme(e.data.dark)});
 
