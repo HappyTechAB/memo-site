@@ -1,5 +1,10 @@
 import base64, json
-fonts={k:base64.b64encode(open(f"fonts/{f}.ttf","rb").read()).decode() for k,f in [("__SACRAMENTO__","Sacramento"),("__PATRICK__","PatrickHand"),("__GOCHI__","GochiHand")]}
+fonts={k:base64.b64encode(open(f"fonts/{f}.ttf","rb").read()).decode() for k,f in [("__PATRICK__","PatrickHand"),("__GOCHI__","GochiHand")]}
+fonts["__HENNY__"]=base64.b64encode(open("fonts/HennyPenny.woff2","rb").read()).decode()
+import glob,os.path
+for f in glob.glob("figures/*.webp"):
+    n=os.path.basename(f)[:-5]
+    fonts["__FIG_"+n.upper()+"__"]=base64.b64encode(open(f,"rb").read()).decode()
 def fill(s):
     for k,v in fonts.items(): s=s.replace(k,v)
     return s

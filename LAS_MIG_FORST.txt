@@ -1,0 +1,17 @@
+MEMO – överlämning till Claude Code
+===================================
+
+1. Packa upp zip-filen. Mappen "memory-demo" är hela projektet.
+2. Öppna mappen i Claude Code (t.ex. kör "claude" i mappen).
+   Claude Code läser automatiskt CLAUDE.md, som beskriver allt:
+   alla skärmar, färger, typsnitt, nivåer, multiplayer-regler,
+   figurerna och exakt hur de är beskurna och färgas om.
+3. Mer detaljer:
+   - docs/HISTORY.md  – allt vi har ändrat, vad du godkände/inte ville ha,
+                         och hur du vill att man jobbar (svara på svenska,
+                         ändra bara det du ber om, osv.)
+   - docs/FIGURES.md  – hur figurbilderna görs/byts ut (verktyg i tools/figures/)
+   - screenshots/current/ – bilder av alla skärmar i ljust och mörkt läge
+4. Bygg och testa:  python3 build.py   och öppna overview.html i webbläsaren.
+5. Tips: be Claude Code att först göra en git-commit av nuläget
+   (ändringarna sedan senaste commit är inte committade än).
