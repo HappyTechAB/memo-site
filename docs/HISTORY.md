@@ -32,7 +32,8 @@ re-introduced.
 14. Character tiles finally: picture fills the whole frame; all figures re-cropped to the **same zoom** (owner chose the zoomed-out "D" variant from a 4-way comparison, then "alla ska vara samma"); faces lowered; hair must not show a straight cut and no empty strip above heads → final CSS `width:106%; margin-top:10%; margin-left:-3%` (12% zoom was "too much").
 15. The onboarding preview under "Memo" had become smaller after the re-crop → enlarged ~20% (svg 132px, margin-left −11px). Other places (home avatar, badges, popups) also became smaller; owner decided: **leave them**.
 16. Fox colors: inner-ear light fur moved into the skin layer.
-17. Final order: auburn, circlet, noir / blond, foxy, violet / braidbun, elfman, purple.
+17. Order: auburn, circlet, noir / blond, foxy, violet / braidbun, elfman, purple.
+18. After the first hand-off zip: Multiplayer button and "Hi, NAME" box got a lighter inside in dark theme (`#96446d`); game screens moved down 12px; wider cards tried and **reverted**; hard cards made narrower (`rmin` 1.36 → 61px); lobby players section + Start moved down 18px; figure 7 briefly replaced by bigcurls, then reverted to braidbun. App Store icon added (`icons/`).
 
 ## 3. Figure history (ids)
 Drawn originals (code): bob, bun, curly, quiff, long, glasses, beanie, braids, afro.
@@ -43,6 +44,7 @@ Illustration rounds (old → new):
 - lynx, deer → elf, silverelf.  shades → lilac.  feather → fox.
 - elf, silverelf, lilac, fox, redhead → curlelf, noir, violet, catman, ranger.
 - curlelf → circlet.  catman → elfman.  ranger → foxy.
+- braidbun → bigcurls was tried on Dec 7 and **reverted** (owner preferred braidbun). bigcurls files are in `figures/retired/`, source `figures/src/stora-lockar.svg`, tagged SVG in `tools/figures/tagged/retired/`.
 All retired WebP layers are in `figures/retired/`, all sources in `figures/src/`; `LEGACY` maps every old id.
 
 ## 4. Things that were explicitly rejected / must not come back

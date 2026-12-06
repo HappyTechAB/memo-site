@@ -28,6 +28,7 @@ is **English**; the project owner writes in Swedish.
 | `figures/src/` | Original SVG sources of all illustrations ever used (current and retired). |
 | `figures/retired/` | WebP layers of replaced figures. **Not built in** (build.py only globs `figures/*.webp`). Kept for history. |
 | `tools/figures/` | The illustration pipeline (prep → render → layers → extend) + `tagged/` SVGs that reproduce every current figure byte-for-byte. See `docs/FIGURES.md`. |
+| `icons/` | App Store icon: `memo-ikon-moon.png` (main choice) + star/heart alternatives, 1024×1024 RGB PNG without transparency or rounded corners (Apple rounds them). Light-blue background with doodle stars, a card back (`#651a41`) and a face-up card, same card art as the game. `make_icon.py MOTIF OUT.png` regenerates it from the built `memory.html` (any motif id from ICONS/MORE_ICONS). |
 | `screenshots/current/` | Up-to-date screenshots of all 14 overview states, light and dark. |
 | `screenshots/dev/`, other `screenshots/*.png` | Older work screenshots (history only). |
 | `paper/` | Legacy scripts that pushed the very first (pre-"Memo") design into Paper via MCP. Not used. |
@@ -103,12 +104,12 @@ Layout: `.app` = `.topbar` (3-column grid `#tbL | #tbC | #tbR`) + `.screens` (on
 
 ### 4.2 Screens
 1. **`s-onboard`** – see §5.
-2. **`s-home`** – "Memo" header; profile button "Hi, NAME! / tap to edit" (58px avatar, opens onboarding in edit mode); "Choose a level"; four tilted level buttons (alternating ±0.8°, ink text):
+2. **`s-home`** – "Memo" header; profile button "Hi, NAME! / tap to edit" (58px avatar, opens onboarding in edit mode; in dark theme its inside is the same lighter purple `#96446d` as the Multiplayer button); "Choose a level"; four tilted level buttons (alternating ±0.8°, ink text):
    Easy `#f1f4f9` "20 cards" · Medium `#c6bcd8` "30 cards" · Hard `#d6a9b0` "40 cards" · Advanced `#bd8390` "48 cards · 46 tries";
-   then the Multiplayer button ("Multiplayer / play with 2–4 friends", three overlapping demo heads).
+   then the Multiplayer button ("Multiplayer / play with 2–4 friends", three overlapping demo heads; note-colored in light theme, in dark theme the inside is a **lighter purple `#96446d`** (instead of the note color `#74284f`, which was barely visible), text and frame stay light).
 3. **`s-mp`** – title "Multiplayer" (2.5rem), two step dots, then:
    - **Setup page (one combined page)**: "How many players?" with three choice buttons 2/3/4 (`data-fill` `#f1f4f9` / `#c6bcd8` / `#d6a9b0`, big number + "players"), then "Pick a mode", the rule line *"use all your tries and you're out!"* (italic, .8 opacity), and two mode buttons **Medium** (`#c6bcd8`, "40 cards · N tries each") and **Hard** (`#d6a9b0`, "60 cards · N tries each"); before a player count is picked the text says "limited tries each". Selected choice/mode: tilt (`rotate(-3deg) scale(1.05)` / `rotate(-1.5deg) scale(1.03)`) and a thick frame (stroke 3.4px). Count and mode can be picked **in any order**; as soon as both are set the lobby opens after 350 ms. Spacing: `#mpCount.on{margin:50px 0 52px}`, `#mpDots{margin-top:17px}`.
-   - **Lobby**: "Scan to join" (host) / "You're in!" (guest), hand-drawn QR in a tilted note, "code: MEMO-XXXX", buttons "share code" (Web Share API, falls back to an `sms:` link) and "copy link" (clipboard + toast "link copied!"), "Players n/N · mode", player slots (avatar + name, host gets "(you)", empty slots show a dashed circle "waiting for player k…"), link **"+ sharing one device? add a player"** (opens onboarding in guest mode, only while not full), "Start game" (disabled until full). Vertical nudges: `p.code` −31px, `.row` −26px, `#lobbyQ` and QR −24px, players title/slots/add link −12px.
+   - **Lobby**: "Scan to join" (host) / "You're in!" (guest), hand-drawn QR in a tilted note, "code: MEMO-XXXX", buttons "share code" (Web Share API, falls back to an `sms:` link) and "copy link" (clipboard + toast "link copied!"), "Players n/N · mode", player slots (avatar + name, host gets "(you)", empty slots show a dashed circle "waiting for player k…"), link **"+ sharing one device? add a player"** (opens onboarding in guest mode, only while not full), "Start game" (disabled until full). Vertical nudges: `p.code` −31px, `.row` −26px, `#lobbyQ` and QR −24px, players title/slots/add link **+6px** and "Start game" `translate:0 18px` (CSS translate property so the hover tilt still works; moved down 18px on request – there was spare room on a real iPhone).
 4. **`s-game`** – solo and multiplayer board, see §6–7.
 
 Overlays: `#turn` (turn popup), `#win` (result note), `#toast`.
@@ -183,7 +184,7 @@ First the `base` image, then for each of skin/hair/eyes whose chosen color diffe
 `avatar(p)` resolves unknown/old figure ids through `LEGACY` and falls back to `auburn`; the old drawn-in-code avatars (`bob, bun, curly, quiff, long, glasses, beanie, braids, afro`) still exist in `avatar()` but are never reached for real figures.
 
 ### 5.5 Old saves – `LEGACY`
-Maps every retired figure id to a current one so old profiles keep working:
+Maps every retired figure id to a current one so old profiles keep working (`bigcurls→braidbun`: a figure that was tried as no. 7 on Dec 7 and reverted):
 `catman→elfman, ranger→foxy, curlelf→circlet, elf→circlet, silverelf→noir, lilac→violet, fox→elfman, redhead→foxy, feather→elfman, shades→violet, lynx→circlet, deer→noir, victorian→circlet, curls→noir, silver→violet, quiff→blond, long→purple, afro→noir, braids→braidbun, bob→auburn, freckles→auburn, buns→circlet, bun→circlet, curly→foxy, spiky→blond, bunny→elfman, beanie→elfman, glasses→violet`.
 `openOnboard` also normalizes a stored fig that is not in `FIGS`.
 `DEMO_PLAYERS` (overview/demo only): Matilda `long`(→purple), Leo `quiff`(→blond), Kiki `braids`(→braidbun), Sam `glasses`(→violet), each with own colors.
@@ -195,11 +196,13 @@ All nine are cropped to the **same zoom**: eye distance ≈ 60 px of 480 and eye
 
 ## 6. Solo game
 
+**Whole game screen shifted down:** in solo and multiplayer games the top bar and the board area are moved down 12px (`.app.sologame/.app.mpgame > .topbar, > .screens {transform:translateY(12px)}`) because on a real iPhone there was spare room at the bottom. Only game screens – no other page moves. (In a 390×844 mockup the bottom row/badges then sit very close to the bottom edge; that is intended.)
+
 `LEVELS`: easy 10 pairs (pad 4), medium 15 (pad 26), hard 20 (pad 26), advanced 24 pairs + **`maxMoves:46`** tries (pad 14). (`pad` = extra bottom padding of the board area.)
 - 50 card motifs: `ICONS` (star, moon, mushroom, hat, butterfly, flower, bee, snail, heart, cloud, rainbow, cherry, crown, wand, teacup) + `MORE_ICONS` (strawberry, pear, lemon, watermelon, donut, lollipop, gift, kite, planet, rocket, owl, frog, turtle, whale, bird, tulip, feather, acorn, icecream, balloon, cat, fish, cupcake, umbrella, key, letter, house, boat, snowflake, carrot, ladybug, cactus, sun, leaf, apple). Each game picks random motifs; ≥30 needed for multiplayer hard.
 - Card: `frame()` (`BORDER`/`BORDER2`, viewBox 100×134, `#wobble`), back = `--back` fill + dashed inner frame + three arcs + butter star + small stars/dots in `--back-ink`; front = `#fbf8ee` + motif. Each card has a random tilt −2…2°, cards fade in with 30ms stagger.
 - HUD (`.hud`): tags "moves: N" (advanced: "tries left: N", pulses in `--warn` when ≤5), "time: m:ss", button "new game", and one outline star per pair that turns butter when found. Star size `--ss`: easy 22px, medium 16px, hard 16px, advanced 14px (gap 1px). Hard/advanced (`.lv-hard`) use a smaller HUD font (1.03rem) and tighter tags.
-- `fit()` (ResizeObserver): tries every column count 2–10 that divides the card count, card width ≤170, height ≤1.7×width and ≥ `rmin`×width (`rmin` 1.25 solo, 1.12 multiplayer), gap 8px (<520px wide) or 14px; picks the largest card area. Leftover vertical space `dy` is split: header/HUD move down by `dy−0.45dy` (header 4px less), board moves up `0.45dy−6`; stars get +5px when `dy>0`; medium/hard/advanced HUD is lifted 6px more (`hudUp`).
+- `fit()` (ResizeObserver): tries every column count 2–10 that divides the card count, card width ≤170, height ≤1.7×width and ≥ `rmin`×width (`rmin` 1.25 solo (**solo hard: 1.36** → 61px wide at 390×844, so the hard cards are a little narrower – owner request), 1.12 multiplayer), gap 8px (<520px wide) or 14px; picks the largest card area. Leftover vertical space `dy` is split: header/HUD move down by `dy−0.45dy` (header 4px less), board moves up `0.45dy−6`; stars get +5px when `dy>0`; medium/hard/advanced HUD is lifted 6px more (`hudUp`).
 - Play: timer starts at the first flip. Match → after 350ms cards get `matched` (boil filter, motif hop), 7 star bursts, a floating word ("a pair!", "nice!", "yay!", "great job!", "wow!"). Miss → wiggle at 700ms, flip back at 1250ms. Advanced: reaching 46 tries ends the game.
 - Result note (`#win`, veil + dropping paper note, padding 38/34/26): win "Hooray!" – "you found all pairs in N moves and S seconds" / "M min S sec", button "play again" + 70-piece star confetti; lose "Oh no!" – "out of tries – you found X of Y pairs", button "try again". Second button "menu".
 

@@ -51,6 +51,7 @@ Character tiles (onboarding grid), onboarding preview (`.preview`, svg 132px, âˆ
 | rav-glasogon.svg | foxy | current (strip the noise filter attribute first) |
 | lila-knut.svg | violet | current |
 | flatar-knut.svg | braidbun | current |
+| stora-lockar.svg | bigcurls | retired (tried Dec 7, reverted; tagged file in tools/figures/tagged/retired/) |
 | alv-fraknar.svg | elfman | current |
 | lila-undercut.svg | purple | current |
 | fraknar-kopparbob.svg | freckles | retired |

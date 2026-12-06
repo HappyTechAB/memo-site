@@ -75,6 +75,7 @@
   .app.sologame #theme{display:flex;align-items:center;justify-content:center}
   .app.sologame #s-game .ghead{display:none}
   .app.sologame #s-game,.app.mpgame #s-game{overflow:visible}
+.app.sologame>.topbar,.app.sologame>.screens,.app.mpgame>.topbar,.app.mpgame>.screens{transform:translateY(12px)}
   #s-game.lv-hard:not(.mp) .hud{font-size:1.03rem}
   #s-game.lv-hard:not(.mp) .tag{padding:2px 12px}
   #s-game.lv-hard:not(.mp) #restart{font-size:1.03rem!important;padding:2px 12px!important}
@@ -124,6 +125,7 @@
   .mpbtn{display:flex;align-items:center;gap:12px;width:100%;max-width:340px;margin-top:22px;padding:12px 18px!important}
   .mpbtn .heads{display:flex}.mpbtn .heads svg{width:40px;height:40px;margin-right:-12px}
   .mpbtn span{text-align:left;line-height:1.1;margin-left:12px;font-size:1.5rem}.mpbtn small{display:block;font-size:1rem;opacity:.75}
+body.dark #homeMp svg.bx path:first-child,body.dark #homeMe svg.bx path:first-child{fill:#96446d}
   /* multiplayer setup */
   .dots{display:flex;gap:8px;margin:12px 0 2px}.dots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink)}.dots i.on{background:var(--ink)}
   #s-mp .col{flex:1;padding-top:26px}
@@ -144,7 +146,7 @@
   .mode b{font-size:1.6rem;font-weight:400;display:block}.mode small{font-size:1.05rem;opacity:.85;display:block;line-height:1.2}
   .qr{padding:16px;transform:rotate(-1.5deg)}
   .qr svg.code{display:block;width:170px;height:170px}
-  .code{font-size:1.3rem;margin:10px 0 4px}p.code{transform:translateY(-31px)}#mpLobby>.row{transform:translateY(-26px)}#lobbyQ,#mpLobby>.qr{transform:translateY(-24px)}#mpPlayersQ,#mpSlots,#mpAdd{transform:translateY(-12px)}.code b{font-family:"Patrick Hand";letter-spacing:.18em;font-size:1.5rem}
+  .code{font-size:1.3rem;margin:10px 0 4px}p.code{transform:translateY(-31px)}#mpLobby>.row{transform:translateY(-26px)}#lobbyQ,#mpLobby>.qr{transform:translateY(-24px)}#mpPlayersQ,#mpSlots,#mpAdd{transform:translateY(6px)}#mpStart{translate:0 18px}.code b{font-family:"Patrick Hand";letter-spacing:.18em;font-size:1.5rem}
   .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .slots{display:flex;flex-direction:column;gap:6px;width:100%;max-width:300px}
   .slot{display:flex;align-items:center;gap:10px;font-size:1.25rem}
@@ -510,7 +512,7 @@ const FIG_DEF={
   elfman:{hair:"#613b21",cloth:"#37392a",img:{base:"__FIG_ELFMAN_BASE__",skin:"__FIG_ELFMAN_SKIN__",hair:"__FIG_ELFMAN_HAIR__",eyes:"__FIG_ELFMAN_EYES__"},ref:{skin:"#c28852",hair:"#613b21",eyes:"#6c6a4a"},k:{hair:.7,eyes:.7},y:0},braidbun:{hair:"#30251d",cloth:"#462b35",img:{base:"__FIG_BRAIDBUN_BASE__",skin:"__FIG_BRAIDBUN_SKIN__",hair:"__FIG_BRAIDBUN_HAIR__",eyes:"__FIG_BRAIDBUN_EYES__"},ref:{skin:"#93552c",hair:"#30251d",eyes:"#382c23"},k:{hair:.6,eyes:.5},y:0},noir:{hair:"#191a1d",cloth:"#18191c",img:{base:"__FIG_NOIR_BASE__",skin:"__FIG_NOIR_SKIN__",hair:"__FIG_NOIR_HAIR__",eyes:"__FIG_NOIR_EYES__"},ref:{skin:"#e0af86",hair:"#191a1d",eyes:"#5b5144"},k:{hair:.6,eyes:.5},y:0},
 };
 const FIG_HAIR=Object.fromEntries(FIGS.map(f=>[f,FIG_DEF[f].hair]));
-const LEGACY={catman:"elfman",ranger:"foxy",curlelf:"circlet",elf:"circlet",silverelf:"noir",lilac:"violet",fox:"elfman",redhead:"foxy",feather:"elfman",shades:"violet",lynx:"circlet",deer:"noir",victorian:"circlet",curls:"noir",silver:"violet",quiff:"blond",long:"purple",afro:"noir",braids:"braidbun",bob:"auburn",freckles:"auburn",buns:"circlet",bun:"circlet",curly:"foxy",spiky:"blond",bunny:"elfman",beanie:"elfman",glasses:"violet"};
+const LEGACY={bigcurls:"braidbun",catman:"elfman",ranger:"foxy",curlelf:"circlet",elf:"circlet",silverelf:"noir",lilac:"violet",fox:"elfman",redhead:"foxy",feather:"elfman",shades:"violet",lynx:"circlet",deer:"noir",victorian:"circlet",curls:"noir",silver:"violet",quiff:"blond",long:"purple",afro:"noir",braids:"braidbun",bob:"auburn",freckles:"auburn",buns:"circlet",bun:"circlet",curly:"foxy",spiky:"blond",bunny:"elfman",beanie:"elfman",glasses:"violet"};
 /* finished illustrations: a base image plus skin/hair/eye layers recolored with a luminance-preserving color matrix */
 function figImg(fig,p){
   const D=FIG_DEF[fig],I=D.img,pos=`x="5" y="${D.y??9}" width="91" height="106.5" preserveAspectRatio="xMidYMin slice"`;
@@ -909,7 +911,7 @@ function fit(){
   for(let cols=2;cols<=10;cols++){
     if(N%cols)continue;const rows=N/cols;
     let w=Math.min((W-gap*(cols-1))/cols,170),h=(H-gap*(rows-1))/rows;
-    const rmin=mp?1.12:1.25;h=Math.min(h,w*1.7);if(h<w*rmin)w=h/rmin;
+    const rmin=mp?1.12:level==="hard"?1.36:1.25;h=Math.min(h,w*1.7);if(h<w*rmin)w=h/rmin;
     if(!best||w*h>best.w*best.h)best={w,h,cols};
   }
   board.style.gap=gap+"px";board.style.gridTemplateColumns=`repeat(${best.cols},${Math.floor(best.w)}px)`;
