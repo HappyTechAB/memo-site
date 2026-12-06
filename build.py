@@ -93,3 +93,9 @@ build_date = datetime.now().strftime("%Y%m%d%H%M%S")
 sw = open("sw.js").read().replace("__BUILD_DATE__", build_date)
 open("docs/sw.js","w").write(sw)
 shutil.copy("firebase.js", "docs/firebase.js")
+
+# Copy web assets into Xcode bundle
+xcode_web = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../MEMO/MEMO/web")
+os.makedirs(xcode_web, exist_ok=True)
+shutil.copy("memory.html", os.path.join(xcode_web, "memory.html"))
+shutil.copy("firebase.js", os.path.join(xcode_web, "firebase.js"))

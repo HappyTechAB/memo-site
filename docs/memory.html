@@ -29,7 +29,7 @@
   .fill-btn{fill:var(--btn)} .fill-note{fill:var(--note)} .fill-back{fill:var(--back)}
   *{box-sizing:border-box;margin:0;padding:0}
   html{height:100%;background:#1a1a2e;display:flex;align-items:center;justify-content:center;min-height:100vh}
-  body{width:390px;height:844px;flex-shrink:0;background:var(--bg);color:var(--ink);transition:background .5s,color .5s;
+  body{width:390px;height:844px;flex-shrink:0;background:var(--bg);color:var(--ink);transition:background .1s,color .1s;
     font-family:"Gochi Hand","Patrick Hand",cursive;overflow:hidden;
     border-radius:44px;box-shadow:0 0 0 10px #111,0 0 0 12px #333,0 30px 80px rgba(0,0,0,.7);
     transform-origin:center center}
@@ -104,8 +104,8 @@
   .fig>svg.bxTop{position:absolute!important;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .fig.active{transform:rotate(-3deg) scale(1.06)}
   .fig.active>svg.bx path{fill:var(--sel)}
-  .custom{width:100%;max-width:330px;display:flex;flex-direction:column;gap:14px;overflow:hidden;max-height:0;transition:max-height .4s;padding-bottom:10px}
-  .custom.open{max-height:300px}
+  .custom{width:100%;max-width:330px;display:flex;flex-direction:column;gap:14px;overflow:hidden;max-height:0;transition:max-height .4s;padding-bottom:10px;clip-path:inset(0)}
+  .custom.open{max-height:300px;clip-path:inset(-8px)}
   .toggle{font-size:1.15rem!important;margin-top:10px}
   .swrow{display:flex;align-items:center;gap:6px}
   .swrow b{width:44px;font-weight:400;font-size:1.1rem}
@@ -258,7 +258,7 @@
     </svg><h1>Memo</h1></header>
       <div class="preview" id="obPreview"></div>
       <p class="q">What should we call you?</p>
-      <div class="field box" data-box="note"><input id="obName" maxlength="14" placeholder="your name" autocomplete="off"></div>
+      <div class="field box" data-box="note"><input id="obName" maxlength="14" placeholder="your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></div>
       <p class="q">Pick your character</p>
       <div class="figs" id="obFigs"></div>
       <button class="btn toggle" id="obToggle" data-box><span>Make it yours <small class="muted">(optional)</small></span></button>
