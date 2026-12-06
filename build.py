@@ -19,9 +19,9 @@ game = fill(open("memory.src.html").read()).replace("__QRLIB__", open("lib/qrcod
 open("memory.html","w").write(game)
 ov = fill(open("overview.src.html").read()).replace("__GAME__", json.dumps(game).replace("</","<\\/"))
 open("overview.html","w").write(ov)
-os.makedirs("site", exist_ok=True)
-open("site/index.html","w").write(ov)
-open("site/memory.html","w").write(game)
+os.makedirs("docs", exist_ok=True)
+open("docs/index.html","w").write(ov)
+open("docs/memory.html","w").write(game)
 
 # ── PWA icons (pure stdlib PNG) ───────────────────────────────────────────────
 def make_icon(size):
@@ -68,7 +68,7 @@ def make_icon(size):
 
 for sz, name in [(180, "icon-180.png"), (192, "icon-192.png"), (512, "icon-512.png")]:
     data = make_icon(sz)
-    open(f"site/{name}", "wb").write(data)
+    open(f"docs/{name}", "wb").write(data)
 
 # ── manifest.json ─────────────────────────────────────────────────────────────
 manifest = {
@@ -85,9 +85,9 @@ manifest = {
         {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
     ]
 }
-open("site/manifest.json","w").write(json.dumps(manifest, indent=2))
+open("docs/manifest.json","w").write(json.dumps(manifest, indent=2))
 
 # ── service worker ─────────────────────────────────────────────────────────────
 build_date = date.today().isoformat().replace("-","")
 sw = open("sw.js").read().replace("__BUILD_DATE__", build_date)
-open("site/sw.js","w").write(sw)
+open("docs/sw.js","w").write(sw)
