@@ -1,4 +1,4 @@
-const CACHE = 'memo-20261207004726';
+const CACHE = 'memo-20261207121715';
 const APP = 'memory.html';
 
 self.addEventListener('install', e => {

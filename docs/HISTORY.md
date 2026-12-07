@@ -34,6 +34,7 @@ re-introduced.
 16. Fox colors: inner-ear light fur moved into the skin layer.
 17. Order: auburn, circlet, noir / blond, foxy, violet / braidbun, elfman, purple.
 18. After the first hand-off zip: Multiplayer button and "Hi, NAME" box got a lighter inside in dark theme (`#96446d`); game screens moved down 12px; wider cards tried and **reverted**; hard cards made narrower (`rmin` 1.36 → 61px); lobby players section + Start moved down 18px; figure 7 briefly replaced by bigcurls, then reverted to braidbun. App Store icon added (`icons/`).
+19. Update b (Dec 7): dark-theme player-count buttons get dark text + light frames; mode buttons get light frames in dark theme; solo Hard column gap up to 11px. Hard stays 40 cards / 5 columns.
 
 ## 3. Figure history (ids)
 Drawn originals (code): bob, bun, curly, quiff, long, glasses, beanie, braids, afro.
