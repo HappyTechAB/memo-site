@@ -137,7 +137,7 @@ Order on the page: greeting, "Memo" header (two arcs + big butter star + small s
 animation; the avatar svg inside is **132px wide with margin-left −11px**, i.e. ~20%
 bigger than the box, so the figure is not small), "What should we call you?", name
 field (note box, max 14 chars, placeholder "your name"), "Pick your character", the
-3×3 grid of character tiles, "Make it yours (optional)" toggle, the color rows, the
+3×3 grid of character tiles, "Make it yours (optional)" toggle (the color section is 0px high when closed – no padding – so nothing peeks out under the button), the color rows, the
 main button. Pressing the main button without a name → toast "type a name first!".
 
 ### 5.1 Character tiles (the 3×3 grid) – approved exact values

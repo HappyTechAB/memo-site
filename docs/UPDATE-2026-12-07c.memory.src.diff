@@ -1,0 +1,13 @@
+--- memory.src.html	2026-12-07 01:25:51.292410599 +0100
++++ /home/claude/memo-code/memory.src.html	2026-12-07 20:04:06.863992476 +0100
+@@ -95,8 +95,8 @@
+   .fig>svg.bxTop{position:absolute!important;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+   .fig.active{transform:rotate(-3deg) scale(1.06)}
+   .fig.active>svg.bx path{fill:var(--sel)}
+-  .custom{width:100%;max-width:330px;display:flex;flex-direction:column;gap:14px;overflow:hidden;max-height:0;transition:max-height .4s;padding-bottom:10px}
+-  .custom.open{max-height:300px}
++  .custom{width:100%;max-width:330px;display:flex;flex-direction:column;gap:14px;overflow:hidden;max-height:0;transition:max-height .4s,padding .4s;padding-bottom:0}
++  .custom.open{max-height:300px;padding-bottom:10px}
+   .toggle{font-size:1.15rem!important;margin-top:10px}
+   .swrow{display:flex;align-items:center;gap:6px}
+   .swrow b{width:44px;font-weight:400;font-size:1.1rem}
