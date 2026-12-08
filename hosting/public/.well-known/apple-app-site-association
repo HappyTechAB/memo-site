@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "49TVLF9F7Z.HappyTechAB.MEMO",
+        "paths": ["/join/*"]
+      }
+    ]
+  }
+}

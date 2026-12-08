@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join Memo</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; text-align: center;
+           padding: 60px 24px; background: #bcd1e3; color: #651a41; }
+    h2 { font-size: 1.6rem; margin-bottom: 12px; }
+    a { color: #651a41; font-weight: bold; }
+  </style>
+  <script>
+    const parts = location.pathname.split('/');
+    const code = parts[parts.length - 1];
+    if (code && code.length === 4) {
+      window.location = 'memo://join/' + code;
+    }
+    setTimeout(function() {
+      // Replace APPSTORE_ID when app is live on App Store
+      window.location = 'https://apps.apple.com/app/idAPPSTORE_ID';
+    }, 1500);
+  </script>
+</head>
+<body>
+  <h2>Opening Memo…</h2>
+  <p>If Memo doesn't open automatically,<br>
+  <a href="https://apps.apple.com/app/idAPPSTORE_ID">download it on the App Store</a>.</p>
+</body>
+</html>
