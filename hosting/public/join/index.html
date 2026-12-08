@@ -13,13 +13,17 @@
   <script>
     const parts = location.pathname.split('/');
     const code = parts[parts.length - 1];
-    if (code && code.length === 4) {
+    if (/^[A-Z2-9]{4}$/.test(code)) {
       window.location = 'memo://join/' + code;
     }
-    setTimeout(function() {
+    const timer = setTimeout(function() {
       // Replace APPSTORE_ID when app is live on App Store
       window.location = 'https://apps.apple.com/app/idAPPSTORE_ID';
     }, 1500);
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden) clearTimeout(timer);
+    });
   </script>
 </head>
 <body>
