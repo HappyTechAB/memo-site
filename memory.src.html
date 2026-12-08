@@ -9,8 +9,8 @@
   @font-face{font-family:"Gochi Hand";src:url(data:font/ttf;base64,__GOCHI__) format("truetype")}
   @font-face{font-family:"Henny Penny";src:url(data:font/woff2;base64,__HENNY__) format("woff2")}
     :root{
-    --bg:#c6ccde; --ink:#651a41; --btn:#eef3f8; --btn-ink:#651a41; --back:#651a41; --back-ink:#c6ccde; --sel:#d6a9b0; --cur:#c0588e;
-    --note:#f5f7fb; --veil:rgba(198,204,222,.82); --grain:.45; --warn:#a8323c;
+    --bg:#bcd1e3; --ink:#651a41; --btn:#eef3f8; --btn-ink:#651a41; --back:#651a41; --back-ink:#bcd1e3; --sel:#d6a9b0; --cur:#c0588e;
+    --note:#f5f7fb; --veil:rgba(188,209,227,.82); --grain:.45; --warn:#a8323c;
   }
   body.dark{
     --bg:#4c1431; --ink:#c3d6e7; --btn:#bcd1e3; --btn-ink:#651a41; --back:#a9c1d8; --back-ink:#651a41; --sel:#d6a9b0; --cur:#f4e3a0;
@@ -87,6 +87,8 @@
   @keyframes bob{50%{transform:translateY(-5px) rotate(2deg)}}
   .field{width:100%;max-width:300px;padding:6px 16px}
   .field:focus-within>svg.bx{filter:none}
+  body.typing .grain{display:none!important}
+  body.typing *{transition:none!important}
   .field input{position:relative;width:100%;border:none;background:none;font:inherit;font-size:1.4rem;color:var(--ink);text-align:center;outline:none}
   .field input::placeholder{color:var(--ink);opacity:.45}
   .figs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:252px}
@@ -740,6 +742,8 @@ function renderOb(){
   });
 }
 $("obName").oninput=e=>ob.name=e.target.value;
+$("obName").addEventListener("focus",()=>document.body.classList.add("typing"));
+$("obName").addEventListener("blur",()=>document.body.classList.remove("typing"));
 $("obToggle").onclick=()=>$("obCustom").classList.toggle("open");
 $("obGo").onclick=()=>{
   ob.name=$("obName").value.trim();
@@ -764,6 +768,17 @@ $("homeMp").onclick=()=>{lobby={n:0,mode:null,players:[profile],code:newCode(),h
 
 /* ---------- multiplayer setup ---------- */
 let lobby={n:0,mode:null,players:[],code:"",host:true};
+let pendingJoinCode = null;
+
+window.handleJoinCode = function(code) {
+  pendingJoinCode = code;
+  if (!profile) {
+    openOnboard('join');           // onboarding first, then join
+  } else {
+    fbJoinWithCode(code);          // skip onboarding, join directly
+  }
+};
+
 const newCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.random()*32|0]).join("");
 function joinUrl(){
   const base=/^https?:/.test(location.protocol)?location.origin+location.pathname:"https://memo.app/";
