@@ -963,7 +963,7 @@ function renderLobby(){
   const slots=[];
   for(let i=0;i<lobby.n;i++){
     const p=lobby.players[i];
-    slots.push(p?`<div class="slot">${avatar(p)}<span>${esc(p.name)}${i===0&&lobby.host?" <small class='muted'>(you)</small>":""}</span></div>`
+    slots.push(p?`<div class="slot">${avatar(p)}<span>${esc(p.name)}${(lobby.host?i===0:i===myPlayerIndex)?" <small class='muted'>(you)</small>":""}</span></div>`
       :`<div class="slot wait"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 8"/></svg><span>waiting for player ${i+1}…</span></div>`);
   }
   $("mpSlots").innerHTML=slots.join("");
