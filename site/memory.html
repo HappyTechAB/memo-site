@@ -3283,7 +3283,7 @@ function renderLobbyFromFirebase(room){
     startMpFromFirebase(room.players,room.mode,iconOrder);
   }
 }
-$("mpAdd").onclick=()=>openOnboard("guest");
+$("mpAdd").onclick=()=>{if(fbMode)stopFbRoom();openOnboard("guest");};
 $("mpStart").onclick=async()=>{
   if(!fbMode){startMp(lobby.players,lobby.mode);return;}
   const pairs=MP_PAIRS[lobby.mode];
