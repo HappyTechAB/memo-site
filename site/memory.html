@@ -289,7 +289,7 @@ body.dark .turn .bubble>svg.bx path:first-child{fill:#713352}
         <button class="btn lvl" data-level="easy" data-box="c" data-fill="#f1f4f9"><span>Easy</span><small>20 cards</small></button>
         <button class="btn lvl" data-level="medium" data-box="c" data-fill="#c6bcd8"><span>Medium</span><small>30 cards</small></button>
         <button class="btn lvl" data-level="hard" data-box="c" data-fill="#d6a9b0"><span>Hard</span><small>40 cards</small></button>
-        <button class="btn lvl" data-level="advanced" data-box="c" data-fill="#bd8390"><span>Advanced</span><small>48 cards · 50 tries</small></button>
+        <button class="btn lvl" data-level="advanced" data-box="c" data-fill="#bd8390"><span>Advanced</span><small>48 cards · 55 tries</small></button>
       </div>
       <button class="btn mpbtn" id="homeMp" data-box="note"><span class="heads" id="mpHeads"></span><span>Multiplayer<small>play with 2–4 friends</small></span></button>
     </div></section>
@@ -2732,8 +2732,9 @@ const LEVELS={
   easy:{pairs:10,name:"Easy",pad:4},
   medium:{pairs:15,name:"Medium",pad:26},
   hard:{pairs:20,name:"Hard",pad:26},
-  advanced:{pairs:24,name:"Advanced",maxMoves:50,pad:14},
+  advanced:{pairs:24,name:"Advanced",maxMoves:55,pad:14},
 };
+const PEEK_MS=1000; // how long Advanced cards stay face-up at the start
 const MP_TRIES={2:28,3:19,4:14};
 const MP_TRIES_MED={2:23,3:15,4:12};
 const MP_PAIRS={medium:20,hard:30};
@@ -3358,6 +3359,15 @@ function startSolo(lv=level){
   starsEl.innerHTML=Array.from({length:cfg.pairs},()=>`<svg viewBox="0 0 26 26"><path d="${star(13,13,11,4.8)}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`).join("");
   movesLabel.textContent=cfg.maxMoves?"tries left":"moves";
   updateHud();requestAnimationFrame(fit);
+  if(lv==="advanced"&&!INIT){
+    lock=true;
+    const cards=[...board.querySelectorAll(".card")];
+    const fadeDelay=(cards.length-1)*30+450;
+    const flipDur=700;
+    setTimeout(()=>cards.forEach(c=>c.classList.add("flipped")),fadeDelay);
+    setTimeout(()=>cards.forEach(c=>c.classList.remove("flipped")),fadeDelay+flipDur+PEEK_MS);
+    setTimeout(()=>{lock=false},fadeDelay+flipDur+PEEK_MS+flipDur);
+  }
 }
 function startMp(players,mode){
   mp={mode,cur:0,max:(mode==="hard"?MP_TRIES:MP_TRIES_MED)[players.length],players:players.map(p=>({...p,pairs:0,used:0,out:false}))};
